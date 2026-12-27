@@ -71,7 +71,17 @@ const flatTreeData = [
 ];
 
 export default function Dashboard() {
-  const { health, healthLoading, healthError, refreshHealth, generatedReports, pipelineStatus, modelsData } = useBackend();
+  const { health, healthLoading, healthError, refreshHealth, generatedReports, pipelineStatus, ingestionData, refreshPipeline, refreshModels } = useBackend();
+
+  const liveFindings = ingestionData?.findings ?? [];
+  const hasLiveScan = liveFindings.length > 0;
+  const liveCriticalCount = hasLiveScan
+    ? liveFindings.filter((f) => String(f.severity ?? "").toLowerCase() === "critical").length
+    : dashboardStats.criticalCount;
+  const liveHighCount = hasLiveScan
+    ? liveFindings.filter((f) => String(f.severity ?? "").toLowerCase() === "high").length
+    : dashboardStats.highCount;
+  const liveEvidenceCount = pipelineStatus?.file_count ? pipelineStatus.file_count : dashboardStats.totalEvidenceFiles;
 
   const workflowSteps = pipelineStatus?.steps.map(s => ({
     name: s.name,
@@ -149,7 +159,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={refreshHealth} disabled={healthLoading} className="gap-1.5 text-xs">
+          <Button variant="ghost" size="sm" onClick={() => { refreshHealth(); refreshPipeline(); refreshModels(); }} disabled={healthLoading} className="gap-1.5 text-xs">
             <RefreshCw className={`h-3.5 w-3.5 ${healthLoading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -160,9 +170,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard label="Total Hosts" value={dashboardStats.totalHosts} icon={Server} accent="text-primary" />
         <StatCard label="Open Services" value={dashboardStats.openServiceCount} icon={Globe} accent="text-blue-400" />
-        <StatCard label="Evidence Files" value={dashboardStats.totalEvidenceFiles} icon={FileSearch} accent="text-emerald-400" />
-        <StatCard label="Critical" value={dashboardStats.criticalCount} icon={ShieldAlert} accent="text-destructive" />
-        <StatCard label="High Risk" value={dashboardStats.highCount} icon={AlertTriangle} accent="text-warning" />
+        <StatCard label="Evidence Files" value={liveEvidenceCount} icon={FileSearch} accent="text-emerald-400" />
+        <StatCard label="Critical" value={liveCriticalCount} icon={ShieldAlert} accent="text-destructive" />
+        <StatCard label="High Risk" value={liveHighCount} icon={AlertTriangle} accent="text-warning" />
         <StatCard label="Medium/Low" value={dashboardStats.mediumCount + dashboardStats.lowCount} icon={Shield} accent="text-sky-400" />
       </div>
 

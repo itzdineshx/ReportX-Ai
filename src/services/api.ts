@@ -202,6 +202,11 @@ export async function fetchReports(): Promise<GeneratedReportInfo[]> {
   return handleResponse<GeneratedReportInfo[]>(res);
 }
 
+export async function fetchReportContent(filename: string): Promise<{ filename: string; markdown: string }> {
+  const res = await fetch(`${API_BASE}/reports/content?filename=${encodeURIComponent(filename)}`);
+  return handleResponse<{ filename: string; markdown: string }>(res);
+}
+
 // ─── Models ───────────────────────────────────────────────────────
 
 export async function fetchModels(): Promise<ModelsResponse> {

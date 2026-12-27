@@ -150,3 +150,12 @@ def test_generate_report_end_to_end_offline(tmp_path: Path) -> None:
 
     validation = client.get("/pipeline/validation").json()
     assert len(validation["checklist"]) == 8
+
+    saved_name = Path(body["output_markdown_path"]).name
+    with patch("backend.main.OUTPUT_DIR", tmp_path):
+        content_res = client.get("/reports/content", params={"filename": saved_name})
+        assert content_res.status_code == 200
+        assert content_res.json()["filename"] == saved_name
+        assert "ReportX – AI Audit Report" in content_res.json()["markdown"]
+        assert client.get("/reports/content", params={"filename": "../secret.md"}).status_code == 400
+        assert client.get("/reports/content", params={"filename": "missing.md"}).status_code == 404

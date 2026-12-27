@@ -8,6 +8,8 @@ import { Download, Eye, FileText, Brain } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useState } from "react";
 import { useBackend } from "@/services/BackendContext";
+import { fetchReportContent } from "@/services/api";
+import { useToast } from "@/hooks/use-toast";
 
 const chartTooltipStyle = {
   contentStyle: { backgroundColor: "hsl(220, 18%, 12%)", border: "1px solid hsl(220, 14%, 20%)", borderRadius: "8px", fontSize: "12px", color: "hsl(210, 20%, 90%)" },
@@ -25,17 +27,54 @@ const severityBadge = (severity: string) => {
 };
 
 export default function Reports() {
-  const { generatedReports, reportsList, analysisData } = useBackend();
+  const { generatedReports, reportsList, analysisData, ingestionData } = useBackend();
+  const { toast } = useToast();
   const [previewReport, setPreviewReport] = useState<string | null>(null);
+  const [savedPreview, setSavedPreview] = useState<{ name: string; markdown: string } | null>(null);
 
   const downloadMarkdown = (name: string, markdown: string) => {
     const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${name}.md`;
+    a.download = name.endsWith(".md") ? name : `${name}.md`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const getBasename = (filePath: string) => filePath.split(/[\\/]/).pop() || filePath;
+
+  const handleSavedPreview = async (name: string, outputPath: string) => {
+    const filename = getBasename(outputPath);
+    if (savedPreview?.name === filename) {
+      setSavedPreview(null);
+      return;
+    }
+    try {
+      const res = await fetchReportContent(filename);
+      setPreviewReport(null);
+      setSavedPreview({ name: res.filename, markdown: res.markdown });
+    } catch (err: unknown) {
+      toast({
+        title: "Failed to load report",
+        description: err instanceof Error ? err.message : "Could not read report file",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSavedDownload = async (outputPath: string) => {
+    const filename = getBasename(outputPath);
+    try {
+      const res = await fetchReportContent(filename);
+      downloadMarkdown(res.filename, res.markdown);
+    } catch (err: unknown) {
+      toast({
+        title: "Download failed",
+        description: err instanceof Error ? err.message : "Could not download report file",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -119,8 +158,8 @@ export default function Reports() {
                 </TableRow>
               ))}
               {/* Backend report list (from /reports endpoint) */}
-              {reportsList.filter(rl => !generatedReports.some(gr => gr.id === rl.id)).map((r) => (
-                <TableRow key={r.id}>
+              {reportsList.filter(rl => !generatedReports.some(gr => gr.outputPath === rl.output_path)).map((r) => (
+                <TableRow key={r.output_path || `${r.name}-${r.date}`}>
                   <TableCell className="font-medium flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted-foreground" />{r.name}
                   </TableCell>
@@ -130,8 +169,8 @@ export default function Reports() {
                   </TableCell>
                   <TableCell className="text-muted-foreground">{r.vulnerability_count ?? "—"}</TableCell>
                   <TableCell className="text-right space-x-2">
-                    <Button variant="ghost" size="sm"><Download className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="sm"><Eye className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleSavedDownload(r.output_path)}><Download className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleSavedPreview(r.name, r.output_path)}><Eye className="h-4 w-4" /></Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -159,6 +198,21 @@ export default function Reports() {
           <CardContent>
             <div className="bg-muted/30 rounded-lg border border-border p-5 font-mono text-sm whitespace-pre-wrap leading-relaxed text-muted-foreground max-h-[600px] overflow-y-auto">
               {generatedReports.find(r => r.id === previewReport)!.markdown}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {savedPreview && (
+        <Card className="bg-card border-primary/30">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              Saved Report Preview: {savedPreview.name}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-muted/30 rounded-lg border border-border p-5 font-mono text-sm whitespace-pre-wrap leading-relaxed text-muted-foreground max-h-[600px] overflow-y-auto">
+              {savedPreview.markdown}
             </div>
           </CardContent>
         </Card>
@@ -213,7 +267,16 @@ export default function Reports() {
               <Table>
                 <TableHeader><TableRow><TableHead>Vulnerability</TableHead><TableHead>Host</TableHead><TableHead>Severity</TableHead><TableHead>CVE / CWE</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {vulnerabilities.filter((v) => v.severity === "Critical" || v.severity === "High").slice(0, 10).map((v) => (
+                  {(ingestionData?.findings?.length
+                    ? ingestionData.findings.slice(0, 10).map((f, idx) => ({
+                        id: String(f.vulnerability_id ?? idx),
+                        name: String(f.title ?? "Untitled"),
+                        host: String(f.affected_asset ?? "UNKNOWN_ASSET"),
+                        severity: String(f.severity ?? "high").replace(/^\w/, (c) => c.toUpperCase()),
+                        cve: f.cve ? String(f.cve) : undefined,
+                      }))
+                    : vulnerabilities.filter((v) => v.severity === "Critical" || v.severity === "High").slice(0, 10)
+                  ).map((v) => (
                     <TableRow key={v.id}>
                       <TableCell className="font-medium">{v.name}</TableCell>
                       <TableCell className="font-mono text-xs">{v.host}</TableCell>

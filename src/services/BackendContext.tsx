@@ -218,6 +218,19 @@ export function BackendProvider({ children }: { children: ReactNode }) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedReports, setGeneratedReports] = useState<GeneratedReport[]>([]);
 
+  // Fast real-time polling (every 2s) while pipeline is actively running
+  useEffect(() => {
+    if (!generating) return;
+    const id = setInterval(() => {
+      refreshPipeline();
+      refreshIngestion();
+      refreshWhitening();
+      refreshAnalysis();
+      refreshValidation();
+    }, 2_000);
+    return () => clearInterval(id);
+  }, [generating, refreshPipeline, refreshIngestion, refreshWhitening, refreshAnalysis, refreshValidation]);
+
   const submitReport = useCallback(async (file: File, orgContext = "general"): Promise<GeneratedReport> => {
     setGenerating(true);
     setGenerateError(null);

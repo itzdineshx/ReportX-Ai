@@ -13,6 +13,7 @@ if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +22,7 @@ from backend.config import (
     MODEL_GEMMA_EXEC,
     MODEL_LLAMA_TECH,
     OLLAMA_BASE_URL,
+    OUTPUT_DIR,
     setup_logging,
 )
 from backend.llm.ollama_client import ping_ollama
@@ -147,8 +149,8 @@ async def generate_report(
 
     try:
         zip_bytes = await scan_zip.read()
-        output_path, markdown, count = generate_report_from_zip(
-            zip_bytes, organization_context
+        output_path, markdown, count = await run_in_threadpool(
+            generate_report_from_zip, zip_bytes, organization_context
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -270,6 +272,25 @@ def pipeline_validation() -> dict[str, Any]:
 )
 def list_reports() -> list[dict[str, Any]]:
     return get_reports()
+
+
+@app.get(
+    "/reports/content",
+    tags=["Reports"],
+    summary="Get saved report Markdown content",
+    description="Returns the Markdown content of a persisted report file in output/.",
+)
+def get_report_content(filename: str) -> dict[str, str]:
+    safe_name = Path(filename).name
+    if safe_name != filename or not safe_name.endswith(".md"):
+        raise HTTPException(status_code=400, detail="Invalid report filename")
+    target = (OUTPUT_DIR / safe_name).resolve()
+    if not target.is_file() or target.parent != OUTPUT_DIR.resolve():
+        raise HTTPException(status_code=404, detail="Report file not found")
+    return {
+        "filename": safe_name,
+        "markdown": target.read_text(encoding="utf-8"),
+    }
 
 
 # ---------------------------------------------------------------------------

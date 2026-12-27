@@ -13,6 +13,7 @@ import {
   Zap, Shield, Target, BarChart3, Info
 } from "lucide-react";
 import { useState, useMemo } from "react";
+import { useBackend } from "@/services/BackendContext";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 
 const chartTooltipStyle = {
@@ -55,16 +56,29 @@ const effortEstimates = recommendations.map((rec, i) => ({
 }));
 
 export default function Alerts() {
+  const { ingestionData } = useBackend();
   const [searchQuery, setSearchQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [activeTab, setActiveTab] = useState("alerts");
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<number>>(new Set());
 
-  const criticalAlerts = alerts.filter(a => a.severity === "critical").length;
-  const highAlerts = alerts.filter(a => a.severity === "high").length;
+  const activeAlerts = useMemo(() => {
+    if (ingestionData?.findings?.length) {
+      return ingestionData.findings.map((f) => ({
+        title: String(f.title ?? "Vulnerability Finding"),
+        severity: String(f.severity ?? "high").toLowerCase(),
+        description: `${String(f.affected_asset ?? "UNKNOWN_ASSET")} — ${String(f.description ?? "No description provided")}`,
+        timestamp: "Live Scan",
+      }));
+    }
+    return alerts;
+  }, [ingestionData]);
+
+  const criticalAlerts = activeAlerts.filter(a => a.severity === "critical").length;
+  const highAlerts = activeAlerts.filter(a => a.severity === "high").length;
 
   const filteredAlerts = useMemo(() => {
-    return alerts.filter((alert, i) => {
+    return activeAlerts.filter((alert, i) => {
       if (dismissedAlerts.has(i)) return false;
       if (severityFilter !== "all" && alert.severity !== severityFilter) return false;
       if (searchQuery) {
@@ -73,7 +87,7 @@ export default function Alerts() {
       }
       return true;
     });
-  }, [searchQuery, severityFilter, dismissedAlerts]);
+  }, [activeAlerts, searchQuery, severityFilter, dismissedAlerts]);
 
   return (
     <div className="space-y-6">
