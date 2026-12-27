@@ -485,8 +485,8 @@ export default function AIAnalysis() {
                     <CheckCircle className="h-3 w-3" /> {latestReport.vulnerabilityCount} Findings
                   </Badge>
                 ) : (
-                  <Badge className="bg-primary/15 text-primary border-primary/30 text-xs gap-1">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Generating
+                  <Badge variant="outline" className="text-xs text-muted-foreground">
+                    Idle
                   </Badge>
                 )}
               </div>

@@ -320,15 +320,22 @@ export default function Dashboard() {
         <Card className="bg-card border-border">
           <CardHeader><CardTitle className="text-lg">Open Service Distribution</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={serviceDistribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 14%, 20%)" />
-                <XAxis dataKey="service" tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 11 }} axisLine={false} />
-                <YAxis tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 11 }} axisLine={false} />
-                <Tooltip {...chartTooltipStyle} />
-                <Bar dataKey="count" name="Instances" fill="hsl(217, 91%, 60%)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {serviceDistribution.length === 0 ? (
+              <div className="h-[260px] flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">
+                <Server className="h-8 w-8 opacity-40" />
+                <span>No exposed open services detected in current dataset</span>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={serviceDistribution}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 14%, 20%)" />
+                  <XAxis dataKey="service" tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 11 }} axisLine={false} />
+                  <YAxis tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 11 }} axisLine={false} />
+                  <Tooltip {...chartTooltipStyle} />
+                  <Bar dataKey="count" name="Instances" fill="hsl(217, 91%, 60%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -546,13 +553,13 @@ function StatCard({ label, value, icon: Icon, accent }: { label: string; value: 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function CustomTreemapContent(props: any) {
-  const { x, y, width, height, name, fill } = props;
-  if (width < 30 || height < 30) return null;
+  const { x, y, width, height, name, fill, depth } = props;
+  if (depth === 0 || width < 30 || height < 30) return null;
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} fill={fill} stroke="hsl(220, 14%, 16%)" strokeWidth={2} rx={4} />
+      <rect x={x} y={y} width={width} height={height} fill={fill || "hsl(217, 91%, 45%)"} stroke="hsl(220, 14%, 16%)" strokeWidth={2} rx={4} />
       {width > 60 && height > 40 && (
-        <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central" fill="hsl(210, 20%, 90%)" fontSize={11} fontWeight={500}>
+        <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central" fill="#ffffff" stroke="none" fontSize={11} fontWeight={600}>
           {name}
         </text>
       )}

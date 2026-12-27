@@ -75,11 +75,11 @@ export default function ParsingETL() {
   const [activeTab, setActiveTab] = useState("findings");
 
   // Derive pipeline steps from backend or use defaults
-  const pipelineSteps = pipelineStatus?.steps
-    ? Object.entries(pipelineStatus.steps).map(([name, step]) => ({
-        name,
-        status: step.status === "completed" ? "completed" : step.status === "in_progress" ? "processing" : "queued",
-        detail: step.detail || name,
+  const pipelineSteps = pipelineStatus?.steps?.length
+    ? pipelineStatus.steps.map((step) => ({
+        name: step.name,
+        status: step.status === "completed" ? "completed" : step.status === "processing" ? "processing" : "queued",
+        detail: step.detail || step.name,
         time: step.duration_seconds != null ? `${step.duration_seconds.toFixed(1)}s` : "—",
       }))
     : [

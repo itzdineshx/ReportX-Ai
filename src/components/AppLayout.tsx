@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { WifiOff, Shield, Wifi } from "lucide-react";
@@ -7,6 +9,13 @@ import { useBackend } from "@/services/BackendContext";
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { health } = useBackend();
   const ollamaUp = health?.ollama_reachable ?? false;
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    mainRef.current?.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <SidebarProvider>
@@ -32,7 +41,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </Badge>
             </div>
           </header>
-          <main className="flex-1 overflow-auto p-6">{children}</main>
+          <main ref={mainRef} className="flex-1 overflow-auto p-6">{children}</main>
         </div>
       </div>
     </SidebarProvider>

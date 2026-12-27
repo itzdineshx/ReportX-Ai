@@ -240,9 +240,9 @@ export default function DataWhitening() {
               <Card className="bg-card border-border">
                 <CardHeader className="pb-2"><CardTitle className="text-sm">Sanitization Coverage</CardTitle></CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={180}>
+                  <ResponsiveContainer width="100%" height={210}>
                     <PieChart>
-                      <Pie data={categoryPie} cx="50%" cy="50%" innerRadius={40} outerRadius={70} dataKey="value" stroke="none"
+                      <Pie data={categoryPie} cx="50%" cy="50%" innerRadius={32} outerRadius={52} dataKey="value" stroke="none"
                         label={({ name, value }) => `${name}: ${value}`}>
                         {categoryPie.map((_, i) => <Cell key={i} fill={categoryPie[i].fill} />)}
                       </Pie>

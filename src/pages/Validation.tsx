@@ -66,20 +66,22 @@ export default function Validation() {
   const { validationData, refreshValidation } = useBackend();
 
   // Use backend checklist or fallback defaults
-  const validationChecklist = validationData?.checklist ?? [
-    { label: "All findings have evidence references", passed: false },
-    { label: "Severity ratings match CVSS scores", passed: false },
-    { label: "No hallucinated CVEs in output", passed: false },
-    { label: "All hosts in report exist in scan data", passed: false },
-    { label: "Remediation suggestions are actionable", passed: false },
-    { label: "Executive summary matches technical findings", passed: false },
-    { label: "MITRE ATT&CK mappings are valid", passed: false },
-    { label: "No PII/client data in AI output", passed: false },
-  ];
+  const validationChecklist = validationData?.checklist?.length
+    ? validationData.checklist
+    : [
+        { label: "All findings have evidence references", passed: false },
+        { label: "Severity ratings match CVSS scores", passed: false },
+        { label: "No hallucinated CVEs in output", passed: false },
+        { label: "All hosts in report exist in scan data", passed: false },
+        { label: "Remediation suggestions are actionable", passed: false },
+        { label: "Executive summary matches technical findings", passed: false },
+        { label: "MITRE ATT&CK mappings are valid", passed: false },
+        { label: "No PII/client data in AI output", passed: false },
+      ];
 
   const passedCount = validationChecklist.filter((c) => c.passed).length;
   const total = validationChecklist.length;
-  const overallAccuracy = Math.round((passedCount / total) * 100);
+  const overallAccuracy = total > 0 ? Math.round((passedCount / total) * 100) : 0;
   const [activeTab, setActiveTab] = useState("overview");
   const [revalidating, setRevalidating] = useState(false);
 
