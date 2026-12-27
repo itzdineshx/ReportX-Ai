@@ -38,6 +38,26 @@
 
 ---
 
+## 📸 Application Screenshots
+
+| Security Audit Dashboard | Data Ingestion |
+| :---: | :---: |
+| <img src="ReportX_images/image_06.png" alt="Security Audit Dashboard" width="100%" /> | <img src="ReportX_images/image_07.png" alt="Data Ingestion" width="100%" /> |
+
+| Parsing &amp; ETL Pipeline | Data Whitening &amp; Sanitization |
+| :---: | :---: |
+| <img src="ReportX_images/image_04.png" alt="Parsing and ETL Pipeline" width="100%" /> | <img src="ReportX_images/image_01.png" alt="Data Whitening and Sanitization" width="100%" /> |
+
+| AI Analysis Engine (LLaMA 3 &amp; Gemma 2) | Validation &amp; Accuracy |
+| :---: | :---: |
+| <img src="ReportX_images/image_05.png" alt="AI Analysis Engine" width="100%" /> | <img src="ReportX_images/image_09.png" alt="Validation and Accuracy" width="100%" /> |
+
+| Reports &amp; Findings | Alerts &amp; Recommendations |
+| :---: | :---: |
+| <img src="ReportX_images/image_12.png" alt="Reports and Findings" width="100%" /> | <img src="ReportX_images/image_11.png" alt="Alerts and Recommendations" width="100%" /> |
+
+---
+
 ## 🏗️ System Architecture
 
 ```mermaid
