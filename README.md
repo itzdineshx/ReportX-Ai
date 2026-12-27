@@ -1,194 +1,251 @@
-# ReportX-Ai (Insight Guardian) 🔍
+<p align="center">
+  <img src="docs/banner.jpg" alt="ReportX-Ai Banner" width="100%" />
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-005571?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Ollama](https://img.shields.io/badge/Ollama-000000?logo=ollama&logoColor=white)](https://ollama.ai/)
+<h1 align="center">ReportX-Ai (Insight Guardian)</h1>
 
-> **Fully offline AI-powered audit report generator** that ingests scan ZIP files, filters High/Critical vulnerabilities, whitens sensitive data, runs local LLM analysis via Ollama, and exports Markdown reports.
+<p align="center">
+  <strong>Fully Offline AI-Powered Security Audit Report Generator</strong><br/>
+  Ingests scan ZIP archives, filters High &amp; Critical vulnerabilities, whitens sensitive infrastructure/PII data, runs local LLM analysis via Ollama, and exports structured Markdown audit reports.
+</p>
 
-## ✨ Features
+<p align="center">
+  <img src="https://img.shields.io/badge/Mode-100%25%20Offline%20%2F%20Air--Gapped-10b981?style=for-the-badge&logo=shield&logoColor=white" alt="Offline Mode" />
+  <img src="https://img.shields.io/badge/License-MIT-eab308?style=for-the-badge" alt="MIT License" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Ollama-Local%20LLM-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama" />
+  <img src="https://img.shields.io/badge/Pydantic-v2-E92063?style=for-the-badge&logo=pydantic&logoColor=white" alt="Pydantic v2" />
+</p>
 
-- 🔒 **Offline-First**: No external API dependencies - runs completely offline
-- 🤖 **AI-Powered Analysis**: Local LLM integration via Ollama for intelligent vulnerability analysis
-- 📊 **Data Processing Pipeline**: Complete ETL pipeline for security scan data
-- 🛡️ **Data Whitening**: Automatic sanitization of sensitive information
-- 📋 **Markdown Reports**: Clean, professional audit reports in Markdown format
-- 🎨 **Modern UI**: Beautiful React interface with Shadcn/ui components
-- 🚀 **FastAPI Backend**: High-performance Python backend
-- 📱 **Responsive Design**: Works on desktop and mobile devices
+---
 
-## 🏗️ Architecture
+## ✨ Key Features
 
+- **🔒 Air-Gapped & Offline-First:** Zero cloud API calls; all parsing, sanitization, and LLM inference run locally.
+- **📦 Multi-Format Scan Ingestion:** Extracts and normalizes findings from `.json`, `.xml`, and `.csv` scan outputs inside uploaded `.zip` archives.
+- **🛡️ Automated Data Whitening:** Redacts IPv4/IPv6 addresses, hostnames/FQDNs, URLs, emails, MAC addresses, UUIDs, and client/tenant identifiers before any LLM prompt is constructed.
+- **🎯 High & Critical Filtering & Deduplication:** Normalizes scanner severity aliases (e.g., `4` → `high`, `5`/`severe` → `critical`), deduplicates by `(vulnerability_id, affected_asset)`, and sorts by severity.
+- **🤖 Dual-Model Local LLM Routing (Ollama):**
+  - `gemma2:2b` — Executive Summary (business-friendly risk overview)
+  - `llama3:8b` — Technical Risk Analysis & Detailed Per-Finding Remediation
+- **📊 Interactive Security Dashboard:** 8-page React + Shadcn/ui + Recharts interface covering Dashboard, Data Ingestion, Parsing & ETL, Data Whitening, AI Analysis, Validation, Reports, and Alerts.
+- **📄 Deterministic Markdown & JSON Exports:** Saves timestamped `.md` audit reports and `_normalized.json` payloads to `output/`.
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["React Frontend (Vite + TypeScript)"]
+        UI["8 Interactive Pages\n(Dashboard, Ingestion, ETL,\nWhitening, AI, Validation,\nReports, Alerts)"]
+        CTX["BackendContext\n(/api/* Client & Polling)"]
+        UI <--> CTX
+    end
+
+    subgraph Server["FastAPI Backend (Python)"]
+        API["REST API + Static SPA\n(/health, /reports, /pipeline/*, /models)"]
+        SVC["ReportService\n(6-Stage Pipeline Orchestrator)"]
+        STATE["In-Memory State +\nDisk Persistence (output/)"]
+        API <--> SVC
+        SVC <--> STATE
+    end
+
+    subgraph LocalAI["Local Inference (Ollama)"]
+        GEMMA["gemma2:2b\n(Executive Summary)"]
+        LLAMA["llama3:8b\n(Technical & Detailed Findings)"]
+    end
+
+    CTX <-->|"Dev: Vite Proxy :5173 -> :8000\nProd: Same-Origin :8000"| API
+    SVC <-->|"HTTP POST /api/generate\n(localhost:11434)"| LocalAI
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   React Frontend│    │   FastAPI Backend│    │     Ollama LLM   │
-│   (TypeScript)  │◄──►│    (Python)      │◄──►│   (Local Models) │
-│                 │    │                 │    │                 │
-│ • Dashboard     │    │ • Data Ingestion│    │ • Gemma         │
-│ • Data Whitening│    │ • ETL Pipeline  │    │ • Llama Tech    │
-│ • AI Analysis   │    │ • Report Gen    │    │ • Custom Models │
-│ • Validation    │    │ • API Endpoints │    │                 │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
+
+---
+
+## 🔄 6-Stage Processing Workflow
+
+```mermaid
+flowchart TD
+    A["1. Data Ingestion\nUpload scan .zip (JSON / XML / CSV)"] --> B["2. Parsing & ETL\nExtract raw findings & source metadata"]
+    B --> C["3. Data Whitening\nRedact IPs, hosts, URLs, emails, MACs, UUIDs, IDs"]
+    C --> D["3b. Normalize & Filter\nKeep High + Critical only, deduplicate & sort"]
+    D --> E["4. AI Analysis (Ollama)\nGemma 2 (Exec Summary) + LLaMA 3 (Tech & Details)"]
+    E --> F["5. Cross-Validation\n8 automated evidence, severity & anti-hallucination checks"]
+    F --> G["6. Report Generation\nSave reportx_TIMESTAMP.md & _normalized.json"]
 ```
+
+| Stage | Module | Responsibility |
+|---|---|---|
+| **1. Ingestion** | [`backend/ingestion/zip_handler.py`](backend/ingestion/zip_handler.py) | Validates `.zip` (max 100 MB) and dispatches `.json`, `.xml`, `.csv` files |
+| **2. Parsing & ETL** | [`backend/ingestion/parsers.py`](backend/ingestion/parsers.py) | Normalizes heterogeneous scanner schemas into unified finding dicts |
+| **3. Data Whitening** | [`backend/whitening/sanitizer.py`](backend/whitening/sanitizer.py) | Applies regex redaction and sensitive-key masking |
+| **3b. Normalization** | [`backend/analysis/normalizer.py`](backend/analysis/normalizer.py) | Filters High/Critical findings, deduplicates, and sorts |
+| **4. AI Analysis** | [`backend/llm/router.py`](backend/llm/router.py), [`ollama_client.py`](backend/llm/ollama_client.py) | Routes tasks to `gemma2:2b` / `llama3:8b` with deterministic options (`temperature=0`, `seed=42`) |
+| **5. Validation** | [`backend/pipeline/state.py`](backend/pipeline/state.py) | Runs 8 automated checks (evidence, CVEs, severity, PII/external-ref guards) |
+| **6. Report** | [`backend/report/markdown_builder.py`](backend/report/markdown_builder.py) | Renders final Markdown report with summary stats and risk table |
+
+---
+
+## 📁 Project Structure
+
+```text
+ReportX-Ai/
+├── backend/                     # FastAPI Backend & Processing Pipeline
+│   ├── analysis/                # Severity filtering, normalization & deduplication
+│   ├── ingestion/               # ZIP handler & JSON/XML/CSV parsers
+│   ├── llm/                     # Ollama HTTP client & task-based model router
+│   ├── models/                  # Pydantic v2 schemas
+│   ├── pipeline/                # Pipeline step tracking, stats & validation state
+│   ├── prompts/                 # Anti-hallucination prompt templates
+│   ├── report/                  # Markdown report builder
+│   ├── service/                 # 6-stage pipeline orchestrator
+│   ├── tests/                   # Pytest API & pipeline test suite
+│   ├── whitening/               # PII & infrastructure data sanitizer
+│   ├── config.py                # Central configuration & env var overrides
+│   ├── main.py                  # FastAPI app, /api middleware & SPA serving
+│   └── requirements.txt         # Python dependencies
+├── src/                         # React + TypeScript Frontend
+│   ├── components/              # AppLayout, AppSidebar & Shadcn/ui primitives
+│   ├── data/                    # Build-time CSV & evidence parsers + sample dataset
+│   ├── hooks/                   # Custom React hooks
+│   ├── pages/                   # 8 application views (Dashboard → Alerts)
+│   ├── services/                # Typed API client & BackendContext provider
+│   └── test/                    # Vitest unit tests
+├── data/                        # Sample Metasploit CSVs & Nmap/Nikto evidence
+├── docs/                        # Documentation assets (banner.jpg)
+├── output/                      # Generated Markdown reports & normalized JSON (gitignored)
+├── vite.config.ts               # Vite config with /api -> :8000 dev proxy
+└── package.json                 # Frontend dependencies & scripts
+```
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- **Node.js** (v18+)
-- **Python** (v3.8+)
-- **Ollama** (for AI analysis)
+- **Node.js** `v18+`
+- **Python** `3.10+`
+- **Ollama** running locally (`http://localhost:11434`)
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Hari-Eshwaran/insight-guardian.git
-   cd insight-guardian
-   ```
-
-2. **Install Frontend Dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Install Backend Dependencies**
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   cd ..
-   ```
-
-4. **Start Ollama Service**
-   ```bash
-   # Make sure Ollama is running with required models
-   ollama serve
-   ollama pull llama2  # or your preferred model
-   ```
-
-5. **Start the Application**
-   ```bash
-   # Terminal 1: Start Frontend (Dev Mode)
-   npm run dev
-
-   # Terminal 2: Start Backend
-   cd backend
-   python main.py
-   ```
-
-6. **Open your browser**
-   ```
-   http://localhost:5173
-   ```
-
-## 📁 Project Structure
-
-```
-ReportX-Ai/
-├── src/                    # React Frontend
-│   ├── components/         # Reusable UI Components
-│   ├── pages/             # Application Pages
-│   ├── services/          # API Services
-│   └── hooks/             # Custom React Hooks
-├── backend/               # FastAPI Backend
-│   ├── app/
-│   │   ├── analysis/      # Data Analysis Modules
-│   │   ├── ingestion/     # Data Ingestion Logic
-│   │   ├── llm/          # LLM Integration
-│   │   ├── models/       # Pydantic Models
-│   │   ├── pipeline/     # Processing Pipeline
-│   │   ├── prompts/      # LLM Prompt Templates
-│   │   ├── report/       # Report Generation
-│   │   ├── service/      # Business Logic
-│   │   └── whitening/    # Data Sanitization
-│   └── main.py           # FastAPI Application
-├── data/                  # Sample Data & Evidence
-├── public/               # Static Assets
-└── package.json          # Frontend Dependencies
-```
-
-## 🛠️ Development
-
-### Available Scripts
+### 1. Clone & Install Dependencies
 
 ```bash
-# Frontend
-npm run dev          # Start development server
-npm run build        # Build for production
-npm run preview      # Preview production build
-npm run test         # Run tests
-npm run lint         # Run ESLint
+git clone https://github.com/itzdineshx/ReportX-Ai.git
+cd ReportX-Ai
 
-# Backend
-cd backend
-python main.py       # Start FastAPI server
+# Install frontend dependencies
+npm install
+
+# Install backend dependencies
+pip install -r backend/requirements.txt
 ```
 
-### Environment Setup
+### 2. Start Ollama & Pull Models
 
-Create a `.env` file in the backend directory:
-
-```env
-OLLAMA_BASE_URL=http://localhost:11434
-MODEL_GEMMA_EXEC=gemma:7b
-MODEL_LLAMA_TECH=llama2:7b
+```bash
+ollama serve
+ollama pull gemma2:2b
+ollama pull llama3:8b
 ```
 
-## 🔧 Configuration
+### 3. Run the Application
 
-### Ollama Models
+**Development Mode (Hot Reload):**
+```bash
+# Terminal 1 — Start FastAPI backend on :8000
+python backend/main.py
 
-The application supports multiple Ollama models for different analysis tasks:
+# Terminal 2 — Start Vite dev server on :5173 (proxies /api/* -> :8000)
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
 
-- **Gemma**: General vulnerability analysis
-- **Llama Tech**: Technical report generation
-- **Custom Models**: Configure in `backend/app/config.py`
+**Production Mode (Single Server):**
+```bash
+# Build frontend into dist/
+npm run build
 
-### Data Processing
+# Serve both API and built SPA from FastAPI on :8000
+python backend/main.py
+```
+Open `http://localhost:8000` in your browser.
 
-- **Supported Formats**: ZIP files containing security scan data
-- **Vulnerability Filtering**: High/Critical severity only
-- **Data Whitening**: Automatic PII and sensitive data removal
+---
 
-## 📊 API Documentation
+## ⚙️ Configuration
 
-Once the backend is running, visit:
-- **Swagger UI**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
-- **OpenAPI JSON**: `http://localhost:8000/openapi.json`
+Settings in [`backend/config.py`](backend/config.py) can be overridden via environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama server URL |
+| `OLLAMA_TIMEOUT_SECONDS` | `300` | Request timeout per LLM call |
+| `OLLAMA_MAX_RETRIES` | `2` | Retry count with exponential backoff |
+| `MODEL_GEMMA_EXEC` | `gemma2:2b` | Model used for Executive Summary |
+| `MODEL_LLAMA_TECH` | `llama3:8b` | Model used for Technical Analysis & Detailed Findings |
+
+---
+
+## 📡 API Endpoints
+
+Interactive API documentation is available when the backend is running:
+- **Swagger UI:** `http://localhost:8000/docs`
+- **ReDoc:** `http://localhost:8000/redoc`
+- **OpenAPI JSON:** `http://localhost:8000/openapi.json`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Service health, offline flag, and Ollama reachability |
+| `POST` | `/reports/generate` | Upload `scan_zip` (`.zip`) + `organization_context` to run the full pipeline |
+| `GET` | `/reports` | List generated reports (in-memory + persisted in `output/`) |
+| `GET` | `/models` | Configured Ollama models and live availability |
+| `GET` | `/pipeline/status` | Step-by-step progress, timings, and counts |
+| `GET` | `/pipeline/ingestion` | Extracted and filtered vulnerability findings |
+| `GET` | `/pipeline/whitening` | Redaction rules, match counts, and before/after examples |
+| `GET` | `/pipeline/analysis` | Generated LLM sections, timeline, and token usage |
+| `GET` | `/pipeline/validation` | 8-point automated validation checklist |
+
+*(All endpoints are also reachable under `/api/*` when served directly by FastAPI in production.)*
+
+---
+
+## 🧪 Testing & Verification
+
+```bash
+# Backend unit & API integration tests (pytest)
+python -m pytest -v backend/tests/test_api_and_pipeline.py
+
+# Frontend unit tests (Vitest)
+npm run test
+
+# Linter (ESLint)
+npm run lint
+
+# Production build
+npm run build
+```
+
+---
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit your changes (`git commit -m "feat: add your feature"`)
+4. Push to the branch (`git push origin feature/your-feature`)
 5. Open a Pull Request
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [FastAPI](https://fastapi.tiangolo.com/) - Modern Python web framework
-- [React](https://reactjs.org/) - UI library
-- [Shadcn/ui](https://ui.shadcn.com/) - Beautiful UI components
-- [Ollama](https://ollama.ai/) - Local LLM runtime
-- [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/Hari-Eshwaran/insight-guardian/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Hari-Eshwaran/insight-guardian/discussions)
-
----
-
-<p align="center">
-  <em>Built with ❤️ for the cybersecurity community</em>
-</p>
+- **Issues:** [GitHub Issues](https://github.com/itzdineshx/ReportX-Ai/issues)
+- **Repository:** [https://github.com/itzdineshx/ReportX-Ai](https://github.com/itzdineshx/ReportX-Ai)
