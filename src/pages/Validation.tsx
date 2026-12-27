@@ -301,7 +301,7 @@ export default function Validation() {
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={categoryValidation}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 14%, 20%)" />
-                    <XAxis dataKey="category" tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 10 }} axisLine={false} />
+                    <XAxis dataKey="category" interval={0} angle={-15} textAnchor="end" height={45} tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 10 }} axisLine={false} />
                     <YAxis tick={{ fill: "hsl(215, 12%, 55%)", fontSize: 10 }} axisLine={false} />
                     <Tooltip {...chartTooltipStyle} />
                     <Bar dataKey="verified" name="Verified" fill="hsl(152, 69%, 41%)" stackId="a" />

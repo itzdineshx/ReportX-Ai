@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import logging
 import sys
 from pathlib import Path
@@ -36,12 +37,25 @@ from backend.service.report_service import generate_report_from_zip
 setup_logging()
 log = logging.getLogger(__name__)
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    log.info("ReportX Backend starting…")
+    if ping_ollama():
+        log.info("Ollama is reachable at http://localhost:11434")
+    else:
+        log.warning(
+            "Ollama is NOT reachable – report generation will fail until it is started"
+        )
+    yield
+
+
 # ---------------------------------------------------------------------------
 # FastAPI application
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="ReportX Backend",
     version="1.0.0",
+    lifespan=_lifespan,
     description=(
         "Fully offline AI-powered audit report generator. "
         "Ingests scan ZIP files, filters High/Critical vulnerabilities, "
@@ -89,20 +103,6 @@ async def _strip_api_prefix(request, call_next):
     if path == "/api" or path.startswith("/api/"):
         request.scope["path"] = path[4:] or "/"
     return await call_next(request)
-
-
-# ---------------------------------------------------------------------------
-# Startup event
-# ---------------------------------------------------------------------------
-@app.on_event("startup")
-async def _startup() -> None:
-    log.info("ReportX Backend starting…")
-    if ping_ollama():
-        log.info("Ollama is reachable at http://localhost:11434")
-    else:
-        log.warning(
-            "Ollama is NOT reachable – report generation will fail until it is started"
-        )
 
 
 # ---------------------------------------------------------------------------

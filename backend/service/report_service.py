@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 from backend.analysis.normalizer import normalize_and_filter
 from backend.config import OUTPUT_DIR
@@ -63,7 +63,7 @@ def generate_report_from_zip(
     step.start(f"Extracting findings from ZIP ({len(zip_bytes)} bytes)")
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Data ingestion started",
             detail=f"Processing ZIP file ({len(zip_bytes):,} bytes)",
             status="active",
@@ -86,7 +86,7 @@ def generate_report_from_zip(
     step.start(f"Parsing {len(raw_findings)} raw findings")
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Evidence parsing started",
             detail=f"Processing {len(raw_findings)} raw findings",
             status="active",
@@ -100,7 +100,7 @@ def generate_report_from_zip(
     step.start(f"Whitening {len(raw_findings)} raw findings")
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Data whitening",
             detail=f"Sanitizing {len(raw_findings)} findings",
             status="active",
@@ -127,7 +127,7 @@ def generate_report_from_zip(
 
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Vulnerability correlation",
             detail=f"Filtered to {len(filtered)} High/Critical findings (from {len(raw_findings)} raw)",
             status="done",
@@ -156,7 +156,7 @@ def generate_report_from_zip(
     # Executive summary
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event=f"{executive_model} — Executive Summary",
             detail=f"Generating executive summary from {len(filtered)} findings",
             status="active",
@@ -178,7 +178,7 @@ def generate_report_from_zip(
     tech_usage.status = "processing"
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event=f"{technical_model} — Technical Analysis",
             detail="Analyzing attack surface and risk patterns",
             status="active",
@@ -200,7 +200,7 @@ def generate_report_from_zip(
     detail_usage.status = "processing"
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event=f"{details_model} — Detailed Findings",
             detail=f"Generating per-finding analysis for {len(filtered)} vulnerabilities",
             status="active",
@@ -225,7 +225,7 @@ def generate_report_from_zip(
     step.start("Running validation checks")
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Cross-validation pass",
             detail="Validating findings against evidence and AI outputs",
             status="active",
@@ -244,7 +244,7 @@ def generate_report_from_zip(
     step.start("Building Markdown report")
     pipeline.analysis_timeline.append(
         TimelineEvent(
-            time=datetime.utcnow().strftime("%H:%M:%S"),
+            time=datetime.now(timezone.utc).strftime("%H:%M:%S"),
             event="Report generation",
             detail="Assembling final Markdown report",
             status="active",
@@ -262,7 +262,7 @@ def generate_report_from_zip(
 
     log.info("[6/6] Saving output files")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     md_path = OUTPUT_DIR / f"reportx_{timestamp}.md"
     json_path = OUTPUT_DIR / f"reportx_{timestamp}_normalized.json"
 
@@ -290,7 +290,7 @@ def generate_report_from_zip(
     elapsed = time.perf_counter() - t_start
     add_report({
         "name": f"ReportX — {organization_context.title()} Assessment",
-        "date": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
         "status": "Completed",
         "vulnerability_count": len(filtered),
         "output_path": str(md_path),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 # ---------------------------------------------------------------------------
@@ -60,7 +60,7 @@ def build_report_markdown(
     detailed_findings: str,
 ) -> str:
     """Assemble all sections into the final Markdown report string."""
-    timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     risk_table = build_technical_risk_table(vulnerabilities)
     stats = _severity_stats(vulnerabilities)
 

@@ -10,7 +10,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 log = logging.getLogger(__name__)
@@ -33,14 +33,14 @@ class PipelineStep:
 
     def start(self, detail: str = "") -> None:
         self.status = "processing"
-        self.started_at = datetime.utcnow().strftime("%H:%M:%S")
+        self.started_at = datetime.now(timezone.utc).strftime("%H:%M:%S")
         self._start_time = time.perf_counter()
         if detail:
             self.detail = detail
 
     def complete(self, detail: str = "") -> None:
         self.status = "completed"
-        self.completed_at = datetime.utcnow().strftime("%H:%M:%S")
+        self.completed_at = datetime.now(timezone.utc).strftime("%H:%M:%S")
         if self._start_time:
             self.duration_seconds = round(time.perf_counter() - self._start_time, 1)
         if detail:
@@ -48,7 +48,7 @@ class PipelineStep:
 
     def fail(self, detail: str = "") -> None:
         self.status = "failed"
-        self.completed_at = datetime.utcnow().strftime("%H:%M:%S")
+        self.completed_at = datetime.now(timezone.utc).strftime("%H:%M:%S")
         if self._start_time:
             self.duration_seconds = round(time.perf_counter() - self._start_time, 1)
         if detail:
@@ -406,7 +406,7 @@ def create_pipeline(org_context: str = "general") -> PipelineState:
     global _current_pipeline
     _current_pipeline = PipelineState(
         organization_context=org_context,
-        started_at=datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
+        started_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )
     return _current_pipeline
 

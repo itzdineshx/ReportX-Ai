@@ -136,7 +136,7 @@ export default function DataWhitening() {
       value: count,
       fill: colors[cat as keyof typeof colors] || "hsl(190, 90%, 50%)",
     }));
-  }, []);
+  }, [sanitizationRules]);
 
   return (
     <div className="space-y-6">
