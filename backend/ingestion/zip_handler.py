@@ -6,8 +6,8 @@ import logging
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 
-from app.config import MAX_ZIP_SIZE_MB
-from app.ingestion.parsers import parse_csv_bytes, parse_json_bytes, parse_xml_bytes
+from backend.config import MAX_ZIP_SIZE_MB
+from backend.ingestion.parsers import parse_csv_bytes, parse_json_bytes, parse_xml_bytes
 
 log = logging.getLogger(__name__)
 

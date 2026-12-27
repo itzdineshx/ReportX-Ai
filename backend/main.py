@@ -3,21 +3,30 @@
 from __future__ import annotations
 
 import logging
+import sys
+from pathlib import Path
 from typing import Any
+
+# Allow running `python main.py` directly from backend/ as well as `uvicorn backend.main:app`
+_ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(_ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(_ROOT_DIR))
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.config import (
+from backend.config import (
     MODEL_GEMMA_EXEC,
     MODEL_LLAMA_TECH,
     OLLAMA_BASE_URL,
     setup_logging,
 )
-from app.llm.ollama_client import ping_ollama
-from app.models.schemas import ErrorDetail, HealthResponse, ReportResponse
-from app.pipeline.state import get_pipeline, get_reports
-from app.service.report_service import generate_report_from_zip
+from backend.llm.ollama_client import ping_ollama
+from backend.models.schemas import ErrorDetail, HealthResponse, ReportResponse
+from backend.pipeline.state import get_pipeline, get_reports
+from backend.service.report_service import generate_report_from_zip
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -69,6 +78,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def _strip_api_prefix(request, call_next):
+    """Support `/api/*` paths directly when FastAPI serves the built frontend."""
+    path = request.scope.get("path", "")
+    if path == "/api" or path.startswith("/api/"):
+        request.scope["path"] = path[4:] or "/"
+    return await call_next(request)
 
 
 # ---------------------------------------------------------------------------
@@ -289,3 +307,26 @@ def model_info() -> dict[str, Any]:
             },
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Production frontend serving (when `npm run build` output exists in dist/)
+# ---------------------------------------------------------------------------
+_DIST_DIR = _ROOT_DIR / "dist"
+if _DIST_DIR.is_dir():
+    _ASSETS_DIR = _DIST_DIR / "assets"
+    if _ASSETS_DIR.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_ASSETS_DIR)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str) -> FileResponse:
+        candidate = _DIST_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_DIST_DIR / "index.html"))
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("backend.main:app", host="0.0.0.0", port=8000, reload=False)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from app.config import ALLOWED_SEVERITIES, SEVERITY_ALIASES
+from backend.config import ALLOWED_SEVERITIES, SEVERITY_ALIASES
 
 log = logging.getLogger(__name__)
 

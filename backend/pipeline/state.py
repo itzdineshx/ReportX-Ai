@@ -417,5 +417,37 @@ def add_report(report: dict) -> None:
 
 
 def get_reports() -> list[dict]:
-    """Return all generated reports, newest first."""
-    return list(reversed(_generated_reports))
+    """Return all generated reports, newest first (including persisted files)."""
+    from backend.config import OUTPUT_DIR
+    import json
+    from pathlib import Path
+
+    known_paths = {r.get("output_path") for r in _generated_reports}
+    merged = list(_generated_reports)
+
+    if OUTPUT_DIR.is_dir():
+        for md_file in sorted(OUTPUT_DIR.glob("reportx_*.md")):
+            if str(md_file) in known_paths:
+                continue
+            stem = md_file.stem
+            json_file = OUTPUT_DIR / f"{stem}_normalized.json"
+            vuln_count = 0
+            org_ctx = "general"
+            if json_file.is_file():
+                try:
+                    meta = json.loads(json_file.read_text(encoding="utf-8"))
+                    vuln_count = int(meta.get("total_findings", 0))
+                    org_ctx = str(meta.get("organization_context", "general"))
+                except Exception:
+                    pass
+            mtime = datetime.utcfromtimestamp(md_file.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+            merged.append({
+                "name": f"ReportX — {org_ctx.title()} Assessment",
+                "date": mtime,
+                "status": "Completed",
+                "vulnerability_count": vuln_count,
+                "output_path": str(md_file),
+                "duration_seconds": 0.0,
+            })
+
+    return list(reversed(merged))

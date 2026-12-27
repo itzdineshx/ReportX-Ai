@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from enum import Enum
 
-from app.config import MODEL_GEMMA_EXEC, MODEL_LLAMA_TECH
+from backend.config import MODEL_GEMMA_EXEC, MODEL_LLAMA_TECH
 
 log = logging.getLogger(__name__)
 

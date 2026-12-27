@@ -13,7 +13,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from app.config import (
+from backend.config import (
     DETERMINISTIC_OPTIONS,
     OLLAMA_BASE_URL,
     OLLAMA_MAX_RETRIES,
@@ -52,7 +52,7 @@ def call_ollama(model: str, prompt: str, *, system: str | None = None) -> str:
         User prompt containing vulnerability data and task instructions.
     system:
         Optional override for the system prompt.  Defaults to
-        :data:`app.config.SYSTEM_PROMPT`.
+        :data:`backend.config.SYSTEM_PROMPT`.
     """
     endpoint = f"{OLLAMA_BASE_URL}/api/generate"
     body = {

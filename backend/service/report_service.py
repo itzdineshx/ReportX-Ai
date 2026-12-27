@@ -17,29 +17,29 @@ import logging
 import time
 from datetime import datetime
 
-from app.analysis.normalizer import normalize_and_filter
-from app.config import OUTPUT_DIR
-from app.ingestion.zip_handler import extract_findings_from_zip
-from app.llm.ollama_client import call_ollama
-from app.llm.router import (
+from backend.analysis.normalizer import normalize_and_filter
+from backend.config import OUTPUT_DIR
+from backend.ingestion.zip_handler import extract_findings_from_zip
+from backend.llm.ollama_client import call_ollama
+from backend.llm.router import (
     TASK_DETAILED_FINDINGS,
     TASK_EXECUTIVE_SUMMARY,
     TASK_TECHNICAL_ANALYSIS,
     select_model,
 )
-from app.pipeline.state import (
+from backend.pipeline.state import (
     ModelUsage,
     TimelineEvent,
     add_report,
     create_pipeline,
 )
-from app.prompts.templates import (
+from backend.prompts.templates import (
     gemma_executive_prompt,
     llama_detailed_findings_prompt,
     llama_technical_analysis_prompt,
 )
-from app.report.markdown_builder import build_report_markdown
-from app.whitening.sanitizer import whiten_data
+from backend.report.markdown_builder import build_report_markdown
+from backend.whitening.sanitizer import whiten_data
 
 log = logging.getLogger(__name__)
 

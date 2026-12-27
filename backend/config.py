@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -25,12 +26,12 @@ def setup_logging() -> None:
 # ---------------------------------------------------------------------------
 # Ollama
 # ---------------------------------------------------------------------------
-OLLAMA_BASE_URL: str = "http://localhost:11434"
-OLLAMA_TIMEOUT_SECONDS: int = 300
-OLLAMA_MAX_RETRIES: int = 2
+OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_TIMEOUT_SECONDS: int = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "300"))
+OLLAMA_MAX_RETRIES: int = int(os.getenv("OLLAMA_MAX_RETRIES", "2"))
 
-MODEL_GEMMA_EXEC: str = "gemma2:2b"
-MODEL_LLAMA_TECH: str = "llama3:8b"
+MODEL_GEMMA_EXEC: str = os.getenv("MODEL_GEMMA_EXEC", "gemma2:2b")
+MODEL_LLAMA_TECH: str = os.getenv("MODEL_LLAMA_TECH", "llama3:8b")
 
 DETERMINISTIC_OPTIONS: dict = {
     "temperature": 0,
